@@ -26,6 +26,47 @@
     @media (max-width: 760px) { .g5 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
     .seen { color: var(--ok); font-weight: 600; font-size: 13px; white-space: nowrap; }
     .unseen { color: var(--muted); font-size: 13px; }
+    /* student popup: same look as the Student Portal */
+    :root { --s1: #3459C4; --s2: #A8324F; --s3: #C08A1E; --s4: #2A9DB8; --track: #ECE5D6; }
+    #detailModal .modal { width: min(900px, 100%); }
+    .d-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .hero-grade { display: grid; grid-template-columns: 190px 1fr; gap: 14px; margin-bottom: 16px; align-items: stretch; }
+    @media (max-width: 700px) { .hero-grade { grid-template-columns: 1fr; } }
+    .big { background: var(--royal); color: var(--beige); border-radius: 14px; padding: 16px 18px; }
+    .big .k { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
+    .big .v { font-family: 'Playfair Display', serif; font-size: 44px; font-weight: 700; line-height: 1.1; }
+    .big .sub { font-size: 12px; opacity: .85; margin-top: 4px; }
+    .big .rem { margin-top: 10px; font-size: 13px; }
+    .big .rem b { font-size: 16px; }
+    .big.fail { background: var(--burgundy); }
+    .donut-card { background: var(--beige-50); border: 1px solid var(--beige-200); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
+    @media (max-width: 600px) { .donut-card { grid-template-columns: 1fr; justify-items: center; } }
+    .donut { position: relative; width: 180px; height: 180px; }
+    .donut svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+    .donut .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+    .donut .center small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .donut .center b { font: 700 34px/1 'Playfair Display', serif; color: var(--royal-700); }
+    .donut .center span { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .dlegend { display: grid; gap: 9px; width: 100%; }
+    .dlegend .it { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+    .dlegend .it i { width: 14px; height: 14px; border-radius: 4px; }
+    .dlegend .it .v { font-variant-numeric: tabular-nums; text-align: right; }
+    .dlegend .it .v b { font-size: 14px; }
+    .dlegend .it small { display: block; color: var(--muted); font-size: 11px; }
+    .dlegend .sum { border-top: 1px solid var(--beige-200); padding-top: 9px; display: flex; justify-content: space-between; font-weight: 600; color: var(--royal-700); }
+    .groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+    @media (max-width: 700px) { .groups { grid-template-columns: 1fr; } }
+    .att-group .group-h { display: flex; justify-content: space-between; gap: 10px; }
+    .att-group .group-h span { font-weight: 500; opacity: .9; }
+    .att-body { padding: 4px 10px 10px; background: #fff; }
+    .att { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .day { width: 62px; text-align: center; font-size: 11px; color: var(--muted); }
+    .day b { display: grid; place-items: center; height: 32px; border-radius: 6px; margin-bottom: 4px; font-size: 15px; }
+    .day.p b { background: var(--s1); color: #fff; }
+    .day.a b { background: #fff; border: 2px dashed var(--s2); color: var(--s2); }
+    .day.o b { background: var(--track); color: var(--ink); font-size: 11px; }
+    .key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   </style>
 </head>
 <body>
@@ -517,6 +558,96 @@
     return groups.map(g => `<div class="group"><div class="group-h">${esc(g.title)}</div><div class="kv">${g.items.map(it =>
       `<div>${esc(it.label)}</div><div class="val">${esc(it.value || '—')}${it.max && it.value && !isNaN(it.value) ? ` <span class="max">/ ${esc(it.max)}</span>` : ''}</div>`).join('')}</div></div>`).join('');
   }
+  // ---------- Student popup (same design as the Student Portal) ----------
+  const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
+  const num = (v) => { const t = String(v == null ? '' : v).replace(/[,%\s]/g, ''); return t !== '' && isFinite(t) ? Number(t) : null; };
+  const fmt = (n) => (Math.round(n * 100) / 100).toString();
+  const titleCase = (t) => String(t).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  const cleanTitle = (t) => titleCase(String(t).replace(/\(\s*\d+(\.\d+)?\s*%\s*\)/g, '').trim());
+  const isAtt = (v) => /^(present|absent|late|excused)$/i.test(String(v).trim());
+
+  function donutSvg(parts, r, w, gap) {
+    const C = 2 * Math.PI * r; let start = 0;
+    let h = `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--track)" stroke-width="${w}"/>`;
+    parts.forEach(p => {
+      const len = C * Math.max(p.v, 0) / 100;
+      if (len > 0) h += `<circle cx="100" cy="100" r="${r}" fill="none" stroke="${p.color}" stroke-width="${w}" stroke-dasharray="${Math.max(len - gap, 0.5)} ${C}" stroke-dashoffset="${-start}"><title>${p.title || ''}</title></circle>`;
+      start += len;
+    });
+    return h;
+  }
+
+  function gradeParts(r) {
+    let parts = r.summary.map(g => {
+      const ws = g.items.find(it => /weighted/i.test(it.label) && num(it.value) != null);
+      if (!ws) return null;
+      const m = String(g.title).match(/(\d+(?:\.\d+)?)\s*%/);
+      const weight = num(ws.max) || (m ? Number(m[1]) : null);
+      const others = g.items.filter(it => it !== ws && num(it.value) != null);
+      const raw = g.items.find(it => /^total$/i.test(String(it.label).trim()) && num(it.value) != null) || (others.length === 1 ? others[0] : null);
+      return { name: cleanTitle(g.title) || 'Part', earned: num(ws.value), weight, raw: raw && num(raw.max) ? `${raw.value} / ${raw.max}` : (raw ? String(raw.value) : '') };
+    }).filter(Boolean);
+    if (parts.length > 4) {
+      const rest = parts.slice(3);
+      parts = parts.slice(0, 3).concat([{ name: 'Other', earned: rest.reduce((a, p) => a + p.earned, 0), weight: rest.reduce((a, p) => a + (p.weight || 0), 0) || null, raw: '' }]);
+    }
+    parts.forEach((p, i) => p.color = SERIES[i]);
+    return parts;
+  }
+
+  function donutHtml(r) {
+    const parts = gradeParts(r);
+    const ig = num(r.initialGrade);
+    const total = parts.reduce((a, p) => a + p.earned, 0);
+    const scale = Math.max(100, parts.reduce((a, p) => a + (p.weight || 0), 0));
+    const arcs = parts.length
+      ? parts.map(p => ({ v: p.earned / scale * 100, color: p.color, title: `${esc(p.name)}: ${fmt(p.earned)}${p.weight ? ' of ' + fmt(p.weight) : ''}` }))
+      : (ig == null ? [] : [{ v: Math.min(Math.max(ig, 0), 100), color: r.failed ? 'var(--s2)' : 'var(--s1)', title: 'Initial Grade ' + esc(r.initialGrade) }]);
+    const legend = parts.length ? parts.map(p => `
+        <div class="it"><i style="background:${p.color}"></i>
+          <div>${esc(p.name)}<small>${p.weight ? fmt(p.weight) + '% of the grade' : ''}${p.raw ? (p.weight ? ' · ' : '') + 'raw ' + esc(p.raw) : ''}</small></div>
+          <div class="v"><b>${fmt(p.earned)}</b>${p.weight ? ` <span class="muted">/ ${fmt(p.weight)}</span>` : ''}</div></div>`).join('') +
+      `<div class="it"><i style="background:var(--track);border:1px solid var(--beige-200)"></i><div class="muted">Not earned</div><div class="v muted">${fmt(Math.max(scale - total, 0))}</div></div>` +
+      `<div class="sum"><span>Initial Grade</span><span>${esc(r.initialGrade || fmt(total))} / 100</span></div>`
+      : `<div class="sum" style="border:0;padding:0"><span>Initial Grade</span><span>${esc(r.initialGrade || '—')} / 100</span></div>`;
+    return `<div class="donut-card">
+        <div class="donut"><svg viewBox="0 0 200 200" role="img" aria-label="Initial Grade ${esc(r.initialGrade || '')} out of 100">${donutSvg(arcs, 80, 24, parts.length > 1 ? 2 : 0)}</svg>
+          <div class="center"><small>Initial Grade</small><b>${esc(r.initialGrade || (parts.length ? fmt(total) : '—'))}</b><span>out of 100</span></div></div>
+        <div class="dlegend">${legend}</div></div>`;
+  }
+
+  function attendanceCard(g) {
+    const items = g.items.filter(it => String(it.value || '').trim() !== '' || num(it.max));
+    const att = items.filter(it => isAtt(it.value));
+    if (!att.length || att.length < items.length - 1) return '';
+    const p = att.filter(it => /^present$/i.test(String(it.value).trim())).length;
+    const days = att.map(it => {
+      const v = String(it.value).trim(), cls = /^present$/i.test(v) ? 'p' : /^absent$/i.test(v) ? 'a' : 'o';
+      return `<div class="day ${cls}" title="${esc(it.label)}: ${esc(v)}"><b>${cls === 'p' ? '✓' : cls === 'a' ? '✕' : esc(v)}</b>${esc(it.label)}</div>`;
+    }).join('');
+    return `<div class="group att-group"><div class="group-h">${esc(g.title)}<span>${p} of ${att.length} present</span></div>
+      <div class="att-body"><div class="att">${days}</div>
+      <div class="key"><span><i style="background:var(--s1)"></i>✓ Present</span><span><i style="border:1.5px dashed var(--s2)"></i>✕ Absent</span></div></div></div>`;
+  }
+
+  function studentDetailHtml(r) {
+    return `
+      <div class="d-top"><div class="muted small">${esc(TAB.course || TAB.tab)}${TAB.section ? ' · ' + esc(TAB.section) : ''}</div>
+        <span class="badge ${badgeClass(r)}">${esc(r.remarks || 'No remarks')}</span></div>
+      <div class="hero-grade">
+        <div class="big ${r.failed ? 'fail' : ''}">
+          <div class="k">Semestral Grade</div><div class="v">${esc(r.semestralGrade || '—')}</div>
+          ${r.adjustedGrade ? `<div class="sub">Adjusted Grade: ${esc(r.adjustedGrade)} (remarks are based on this)</div>` : ''}
+          <div class="rem">Remarks: <b>${esc(r.remarks || '—')}</b></div>
+        </div>
+        ${donutHtml(r)}
+      </div>
+      <h3>Summary of Grades</h3>
+      ${r.summary.length ? `<div class="groups">${groupsHtml(r.summary)}</div>` : '<p class="muted small">None</p>'}
+      <h3 style="margin-top:14px">Breakdown of Grades</h3>
+      ${r.breakdown.length ? `<div class="groups">${r.breakdown.map(g => attendanceCard(g) || groupsHtml([g])).join('')}</div>` : '<p class="muted small">None</p>'}`;
+  }
+
   $('#recBody').addEventListener('click', (e) => {
     const tr = e.target.closest('tr[data-no]');
     if (!tr) return;
@@ -524,15 +655,7 @@
     $('#dName').textContent = r.name;
     $('#dNo').textContent = `Student No. ${r.studentNo} · ${TAB.tab} row ${r.row} · ` +
       (r.views ? `Viewed ${r.views}× (last: ${r.lastViewed})` : 'Has not viewed yet');
-    $('#dBody').innerHTML = `
-      <div class="grid g3" style="margin-bottom:14px">
-        <div class="stat"><div class="k">Initial</div><div class="v">${esc(r.initialGrade || '—')}</div></div>
-        <div class="stat ${r.failed ? 'fail' : ''}"><div class="k">Semestral</div><div class="v">${esc(r.semestralGrade || '—')}</div></div>
-        <div class="stat ${r.failed ? 'fail' : ''}"><div class="k">Remarks</div><div class="v" style="font-size:18px">${esc(r.remarks || '—')}</div></div>
-      </div>
-      ${r.adjustedGrade ? alertBox('info', 'Adjusted Grade: <b>' + esc(r.adjustedGrade) + '</b> (remarks are based on this)') : ''}
-      <h3>Summary</h3>${groupsHtml(r.summary)}
-      <h3 style="margin-top:14px">Breakdown</h3>${groupsHtml(r.breakdown)}`;
+    $('#dBody').innerHTML = studentDetailHtml(r);
     $('#detailModal').classList.remove('hidden');
   });
   $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.modal-bg').classList.add('hidden')));
