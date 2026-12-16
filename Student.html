@@ -5,13 +5,85 @@
   <meta charset="utf-8">
   <?!= include('Styles'); ?>
   <style>
-    .hero-grade { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; margin: 16px 0 20px; }
+    /* chart series, fixed order (checked for colour-blind separation): blue, burgundy, gold, teal-blue */
+    :root { --s1: #3459C4; --s2: #A8324F; --s3: #C08A1E; --s4: #2A9DB8; --track: #ECE5D6; --grid: #E9E2D3; }
+    .hero-grade { display: grid; grid-template-columns: 210px 1fr; gap: 16px; margin: 16px 0 20px; align-items: stretch; }
     @media (max-width: 760px) { .hero-grade { grid-template-columns: 1fr; } }
     .big { background: var(--royal); color: var(--beige); border-radius: 14px; padding: 18px 20px; }
     .big .k { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; }
-    .big .v { font-family: 'Playfair Display', serif; font-size: 44px; font-weight: 700; line-height: 1.1; }
+    .big .v { font-family: 'Playfair Display', serif; font-size: 48px; font-weight: 700; line-height: 1.1; }
     .big .sub { font-size: 12px; opacity: .85; margin-top: 4px; }
+    .big .rem { margin-top: 10px; font-size: 13px; }
+    .big .rem b { font-size: 16px; }
     .big.fail { background: var(--burgundy); }
+
+    /* Initial Grade donut */
+    .donut-card { background: var(--beige-50); border: 1px solid var(--beige-200); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: center; }
+    @media (max-width: 640px) { .donut-card { grid-template-columns: 1fr; justify-items: center; } }
+    .donut { position: relative; width: 210px; height: 210px; }
+    .donut svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+    .donut .arc { transition: stroke-width .15s; }
+    .donut .arc:hover { stroke-width: 30; }
+    .donut .center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+    .donut .center small { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .donut .center b { font: 700 40px/1 'Playfair Display', serif; color: var(--royal-700); }
+    .donut .center span { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .dlegend { display: grid; gap: 10px; width: 100%; }
+    .dlegend .it { display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; font-size: 14px; }
+    .dlegend .it i { width: 14px; height: 14px; border-radius: 4px; }
+    .dlegend .it .v { font-variant-numeric: tabular-nums; text-align: right; }
+    .dlegend .it .v b { font-size: 15px; }
+    .dlegend .it small { display: block; color: var(--muted); font-size: 12px; }
+    .dlegend .sum { border-top: 1px solid var(--beige-200); padding-top: 10px; display: flex; justify-content: space-between; font-weight: 600; color: var(--royal-700); }
+
+    /* summary bullet bars */
+    .comps { background: #fff; border: 1px solid var(--beige-200); border-radius: 12px; padding: 4px 16px; margin-bottom: 18px; }
+    .comp { display: grid; grid-template-columns: 190px 1fr 110px; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--grid); }
+    .comp:first-child { border-top: 0; }
+    @media (max-width: 640px) { .comp { grid-template-columns: 1fr 90px; } .comp .bar { grid-column: 1 / -1; grid-row: 2; } }
+    .comp .name { font-weight: 600; font-size: 14px; }
+    .comp .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+    .bar { position: relative; height: 14px; background: var(--track); border-radius: 4px; }
+    .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+    .comp .val { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+    .comp .val b { font-size: 15px; }
+    .comp .val span { color: var(--muted); font-size: 12px; display: block; }
+
+    /* breakdown charts */
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
+    .chart-card { border: 1px solid var(--beige-200); border-radius: 12px; padding: 14px 16px; background: #fff; min-width: 0; }
+    .chart-card.wide { grid-column: 1 / -1; }
+    .chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .chart-h h4 { margin: 0; font-size: 14px; color: var(--royal-700); letter-spacing: .03em; }
+    .chart-h span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .chart-h span b { color: var(--ink); }
+    .colchart { position: relative; padding-left: 36px; margin-top: 14px; }
+    .plot { position: relative; height: 150px; border-bottom: 1px solid #CFC5B0; }
+    .gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
+    .gl span { position: absolute; left: -36px; top: -8px; width: 30px; text-align: right; font-size: 11px; color: var(--muted); }
+    .cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; padding: 0 2px; }
+    .col { flex: 1; display: flex; align-items: flex-end; justify-content: center; height: 100%; min-width: 0; }
+    .col i { display: block; width: 72%; max-width: 34px; background: var(--s1); border-radius: 4px 4px 0 0; min-height: 2px; }
+    .col.zero i { background: repeating-linear-gradient(135deg, var(--s2) 0 3px, transparent 3px 6px); border: 1px solid var(--s2); min-height: 5px; }
+    .col.none i { background: transparent; border: 1px dashed #BDB29C; min-height: 5px; }
+    .col:hover i { filter: brightness(1.12); }
+    .xl { display: flex; gap: 2px; padding: 6px 2px 0; }
+    .xl span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; }
+    .hbars { display: grid; gap: 10px; margin-top: 12px; }
+    .hb { display: grid; grid-template-columns: minmax(60px, 120px) 1fr 70px; gap: 10px; align-items: center; font-size: 13px; }
+    .hb .n { text-align: right; font-variant-numeric: tabular-nums; }
+    .hb .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .att { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .day { width: 64px; text-align: center; font-size: 11px; color: var(--muted); }
+    .day b { display: grid; place-items: center; height: 34px; border-radius: 6px; margin-bottom: 4px; font-size: 15px; }
+    .day.p b { background: var(--s1); color: #fff; }
+    .day.a b { background: #fff; border: 2px dashed var(--s2); color: var(--s2); }
+    .day.o b { background: var(--track); color: var(--ink); font-size: 11px; }
+    .key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+    .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0; transition: opacity .1s; z-index: 50; max-width: 240px; }
+    .tip b { font-size: 13px; }
     .message-box { background: var(--beige-50); border-left: 4px solid var(--royal); border-radius: 8px; padding: 16px 18px; font-size: 14px; }
     .message-box table { margin: 8px 0; }
     .consult-banner { background: var(--burgundy-50); border: 1px solid #E6C3CC; border-radius: 12px; padding: 16px 18px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 20px; }
@@ -24,6 +96,11 @@
     .subj .s { font-size: 12px; color: var(--muted); margin: 2px 0 10px; }
     .subj .row { justify-content: space-between; }
     .subj .g { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; color: var(--royal-700); }
+    .subj .row2 { display: flex; align-items: center; gap: 12px; }
+    .subj .gl2 { font-size: 11px; color: var(--muted); }
+    .mdonut { position: relative; width: 62px; height: 62px; flex: none; }
+    .mdonut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .mdonut b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--ink); }
     .subj.failed .g { color: var(--burgundy); }
 
     .group { border: 1px solid var(--beige-200); border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
@@ -121,20 +198,34 @@
             <div class="k">Semestral Grade</div>
             <div class="v" id="dSem"></div>
             <div class="sub hidden" id="dAdj"></div>
+            <div class="rem">Remarks: <b id="dRem"></b></div>
           </div>
-          <div class="stat"><div class="k">Initial Grade</div><div class="v" id="dInit"></div></div>
-          <div class="stat" id="remStat"><div class="k">Remarks</div><div class="v" id="dRem" style="font-size:22px"></div></div>
+          <div class="donut-card">
+            <div class="donut" id="dDonut">
+              <svg viewBox="0 0 200 200" id="dDonutSvg" role="img" aria-label="Initial Grade chart"></svg>
+              <div class="center"><small>Initial Grade</small><b id="dInit"></b><span>out of 100</span></div>
+            </div>
+            <div class="dlegend" id="dLegend"></div>
+          </div>
         </div>
 
         <div id="summaryWrap">
           <h3>Summary of Grades</h3>
-          <div class="groups" id="dSummary"></div>
+          <div class="comps" id="dComps"></div>
+          <details class="more">
+            <summary>Show the summary as a table</summary>
+            <div class="groups" id="dSummary"></div>
+          </details>
         </div>
 
-        <details class="more" id="breakdownWrap" open>
-          <summary>Breakdown of Grades</summary>
-          <div class="groups" id="dBreakdown"></div>
-        </details>
+        <div id="breakdownWrap">
+          <h3>Breakdown of Grades</h3>
+          <div class="charts" id="dCharts"></div>
+          <details class="more">
+            <summary>Show all scores as a table</summary>
+            <div class="groups" id="dBreakdown"></div>
+          </details>
+        </div>
       </div>
 
       <div id="consultWrap" class="hidden">
@@ -185,6 +276,8 @@
       </div>
     </div>
   </div>
+
+<div class="tip" id="tip" role="tooltip"></div>
 
 <script>
   const BOOT = <?!= bootJson ?>;
@@ -247,13 +340,18 @@
     $('#rNo').textContent = 'Student No. ' + first.studentNo;
 
     $('#subjectPicker').classList.toggle('hidden', DATA.subjects.length < 2);
-    $('#subjects').innerHTML = DATA.subjects.map((s, i) => `
+    $('#subjects').innerHTML = DATA.subjects.map((s, i) => {
+      const ig = num(s.record.initialGrade);
+      const ring = ig == null ? '' : `<div class="mdonut" aria-hidden="true"><svg viewBox="0 0 200 200">${donutSvg([{ v: Math.min(Math.max(ig, 0), 100), color: s.record.failed ? 'var(--s2)' : 'var(--s1)' }], 80, 26, 0)}</svg><b>${esc(s.record.initialGrade)}</b></div>`;
+      return `
       <button class="subj ${s.record.failed ? 'failed' : ''}" data-i="${i}">
         <div class="c">${esc(s.course)}</div>
         <div class="s">${esc(s.section || '')}${DATA.preview && !s.released ? ' · <b style="color:var(--burgundy)">not released</b>' : ''}</div>
-        <div class="row"><span class="g">${esc(s.record.semestralGrade || '—')}</span>
-        <span class="badge ${badgeClass(s.record)}">${esc(s.record.remarks || '—')}</span></div>
-      </button>`).join('');
+        <div class="row2">${ring}
+          <div><div class="gl2">Semestral Grade</div><span class="g">${esc(s.record.semestralGrade || '—')}</span><br>
+          <span class="badge ${badgeClass(s.record)}">${esc(s.record.remarks || '—')}</span></div></div>
+      </button>`;
+    }).join('');
 
     $('#formView').classList.add('hidden');
     $('#resultView').classList.remove('hidden');
@@ -276,6 +374,147 @@
       </div>`).join('');
   }
 
+  // ---------- Graphs ----------
+  const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
+  const num = (v) => { const t = String(v == null ? '' : v).replace(/[,%\s]/g, ''); return t !== '' && isFinite(t) ? Number(t) : null; };
+  const fmt = (n) => (Math.round(n * 100) / 100).toString();
+  const pct = (a, b) => Math.round(a / b * 100) + '%';
+  const tipAttr = (html) => ` data-tip="${esc(html)}" tabindex="0"`;   // html is already escaped where it holds sheet text
+  const titleCase = (t) => String(t).toLowerCase().replace(/\b([a-z])/g, (m) => m.toUpperCase());
+  const cleanTitle = (t) => titleCase(String(t).replace(/\(\s*\d+(\.\d+)?\s*%\s*\)/g, '').trim());
+
+  // a ring of arcs on a beige track; the unearned part stays as track
+  function donutSvg(parts, r, w, gap) {
+    const C = 2 * Math.PI * r; let start = 0;
+    let h = `<circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--track)" stroke-width="${w}"/>`;
+    parts.forEach(p => {
+      const len = C * Math.max(p.v, 0) / 100;
+      if (len > 0) h += `<circle class="arc" cx="100" cy="100" r="${r}" fill="none" stroke="${p.color}" stroke-width="${w}" stroke-dasharray="${Math.max(len - gap, 0.5)} ${C}" stroke-dashoffset="${-start}"${p.tip ? tipAttr(p.tip) : ''}/>`;
+      start += len;
+    });
+    return h;
+  }
+
+  // the weighted parts of the grade, read from the Summary groups ("Weighted Score" items)
+  function gradeParts(r) {
+    let parts = r.summary.map(g => {
+      const ws = g.items.find(it => /weighted/i.test(it.label) && num(it.value) != null);
+      if (!ws) return null;
+      const m = String(g.title).match(/(\d+(?:\.\d+)?)\s*%/);
+      const weight = num(ws.max) || (m ? Number(m[1]) : null);
+      const raw = g.items.find(it => /^total$/i.test(String(it.label).trim()) && num(it.value) != null)
+               || (g.items.filter(it => it !== ws && num(it.value) != null).length === 1 ? g.items.find(it => it !== ws && num(it.value) != null) : null);
+      return { name: cleanTitle(g.title) || 'Part', earned: num(ws.value), weight, raw: raw && num(raw.max) ? `${raw.value} / ${raw.max}` : (raw ? String(raw.value) : '') };
+    }).filter(Boolean);
+    if (parts.length > 4) {   // never more than four colours: fold the rest into "Other"
+      const rest = parts.slice(3);
+      parts = parts.slice(0, 3).concat([{ name: 'Other', earned: rest.reduce((a, p) => a + p.earned, 0), weight: rest.reduce((a, p) => a + (p.weight || 0), 0) || null, raw: '' }]);
+    }
+    parts.forEach((p, i) => p.color = SERIES[i]);
+    return parts;
+  }
+
+  function renderDonut(r) {
+    const parts = gradeParts(r);
+    const ig = num(r.initialGrade);
+    const total = parts.reduce((a, p) => a + p.earned, 0);
+    const scale = Math.max(100, parts.reduce((a, p) => a + (p.weight || 0), 0));
+    let svgParts;
+    if (parts.length) {
+      svgParts = parts.map(p => ({ v: p.earned / scale * 100, color: p.color,
+        tip: `<b>${esc(p.name)}</b><br>${fmt(p.earned)}${p.weight ? ` of ${fmt(p.weight)} points (${pct(p.earned, p.weight)})` : ' points'}` }));
+    } else {
+      svgParts = ig == null ? [] : [{ v: Math.min(Math.max(ig, 0), 100), color: r.failed ? 'var(--s2)' : 'var(--s1)', tip: `<b>Initial Grade</b><br>${esc(r.initialGrade)} out of 100` }];
+    }
+    $('#dDonutSvg').innerHTML = donutSvg(svgParts, 80, 24, parts.length > 1 ? 2 : 0);
+    $('#dDonutSvg').setAttribute('aria-label', 'Initial Grade ' + (r.initialGrade || 'not available') + ' out of 100');
+    $('#dInit').textContent = r.initialGrade || (parts.length ? fmt(total) : '—');
+
+    const shown = ig != null ? ig : total;
+    $('#dLegend').innerHTML = parts.length ? parts.map(p => `
+        <div class="it"><i style="background:${p.color}"></i>
+          <div>${esc(p.name)}<small>${p.weight ? fmt(p.weight) + '% of the grade' : ''}${p.raw ? (p.weight ? ' · ' : '') + 'raw ' + esc(p.raw) : ''}</small></div>
+          <div class="v"><b>${fmt(p.earned)}</b>${p.weight ? ` <span class="muted">/ ${fmt(p.weight)}</span>` : ''}</div></div>`).join('') +
+      `<div class="it"><i style="background:var(--track);border:1px solid var(--beige-200)"></i><div class="muted">Not earned</div><div class="v muted">${fmt(Math.max(scale - total, 0))}</div></div>` +
+      `<div class="sum"><span>Initial Grade</span><span>${esc(r.initialGrade || fmt(shown))} / 100</span></div>`
+      : `<div class="sum" style="border:0;padding:0"><span>Initial Grade</span><span>${esc(r.initialGrade || '—')} / 100</span></div>`;
+    return parts;
+  }
+
+  function renderComps(parts) {
+    const withW = parts.filter(p => p.weight);
+    if (!withW.length) return '';
+    const maxW = Math.max(...withW.map(p => p.weight));
+    return withW.map(p => `
+      <div class="comp">
+        <div class="name">${esc(p.name)} <small>${fmt(p.weight)}% of the grade${p.raw ? ' · raw score ' + esc(p.raw) : ''}</small></div>
+        <div class="bar" style="width:${p.weight / maxW * 100}%"${tipAttr(`<b>${esc(p.name)}</b><br>Earned ${fmt(p.earned)} of ${fmt(p.weight)} possible points${p.raw ? '<br>Raw score: ' + esc(p.raw) : ''}`)}>
+          <i style="width:${Math.min(p.earned / p.weight, 1) * 100}%;background:${p.color}"></i></div>
+        <div class="val"><b>${fmt(p.earned)}</b> / ${fmt(p.weight)}<span>${pct(p.earned, p.weight)}</span></div>
+      </div>`).join('');
+  }
+
+  const isAtt = (v) => /^(present|absent|late|excused)$/i.test(String(v).trim());
+
+  function chartCard(g) {
+    const title = esc(cleanTitle(g.title));
+    const items = g.items.filter(it => String(it.value || '').trim() !== '' || num(it.max));
+    const att = items.filter(it => isAtt(it.value));
+    if (att.length && att.length >= items.length - 1) {
+      const p = att.filter(it => /^present$/i.test(String(it.value).trim())).length;
+      const days = att.map(it => {
+        const v = String(it.value).trim(), cls = /^present$/i.test(v) ? 'p' : /^absent$/i.test(v) ? 'a' : 'o';
+        const mark = cls === 'p' ? '✓' : cls === 'a' ? '✕' : esc(v);
+        return `<div class="day ${cls}"${tipAttr(`<b>${esc(it.label)}</b><br>${esc(v)}`)}><b>${mark}</b>${esc(it.label)}</div>`;
+      }).join('');
+      return `<div class="chart-card ${att.length > 8 ? 'wide' : ''}"><div class="chart-h"><h4>${title}</h4><span><b>${p}</b> of ${att.length} present</span></div>
+        <div class="att">${days}</div>
+        <div class="key"><span><i style="background:var(--s1)"></i>✓ Present</span><span><i style="border:1.5px dashed var(--s2)"></i>✕ Absent</span></div></div>`;
+    }
+
+    const totalIt = g.items.find(it => /^total$/i.test(String(it.label).trim()));
+    const scored = g.items.filter(it => it !== totalIt && num(it.max) > 0 && !/weighted/i.test(it.label));
+    if (!scored.length) return '';
+    const head = totalIt && num(totalIt.value) != null
+      ? `<span>Total <b>${esc(totalIt.value)}</b>${num(totalIt.max) ? ` / ${esc(totalIt.max)} · ${pct(num(totalIt.value), num(totalIt.max))}` : ''}</span>` : '';
+    const rows = scored.map(it => {
+      const [name, ...rest] = String(it.label).split(' · ');
+      const v = num(it.value), m = num(it.max);
+      const tip = `<b>${esc(name)}</b>${rest.length ? ' · ' + esc(rest.join(' · ')) : ''}<br>` + (v == null ? 'No score recorded' : `${esc(it.value)} / ${esc(it.max)} (${pct(v, m)})`);
+      return { name, v, m, tip, p: v == null ? 0 : Math.min(Math.max(v / m * 100, 0), 100) };
+    });
+    let body;
+    if (rows.length >= 3) {
+      const step = Math.ceil(rows.length / 14);
+      const grid = [0, 25, 50, 75, 100].map(v => `<div class="gl" style="bottom:${v}%"><span>${v}%</span></div>`).join('');
+      const cols = rows.map(o => `<div class="col ${o.v == null ? 'none' : o.v === 0 ? 'zero' : ''}"${tipAttr(o.tip)}><i style="height:${o.p}%"></i></div>`).join('');
+      const xl = rows.map((o, i) => `<span>${i % step === 0 ? esc(o.name) : ''}</span>`).join('');
+      const hasZero = rows.some(o => o.v === 0), hasNone = rows.some(o => o.v == null);
+      body = `<div class="colchart"><div class="plot">${grid}<div class="cols">${cols}</div></div><div class="xl">${xl}</div></div>
+        <div class="key"><span>Each bar = % of the highest possible score</span>${hasZero ? '<span><i style="border:1px solid var(--s2);background:repeating-linear-gradient(135deg,var(--s2) 0 2px,transparent 2px 4px)"></i>Zero score</span>' : ''}${hasNone ? '<span><i style="border:1px dashed #BDB29C"></i>No score yet</span>' : ''}</div>`;
+    } else {
+      body = `<div class="hbars">${rows.map(o => `<div class="hb"${tipAttr(o.tip)}><span class="l">${esc(o.name)}</span>
+        <div class="bar"><i style="width:${o.p}%;background:${o.v === 0 ? 'var(--s2)' : 'var(--s1)'}"></i></div>
+        <span class="n">${o.v == null ? '—' : esc(String(o.v))} <span class="muted">/ ${esc(String(o.m))}</span></span></div>`).join('')}</div>`;
+    }
+    return `<div class="chart-card ${rows.length > 10 ? 'wide' : ''}"><div class="chart-h"><h4>${title}</h4>${head}</div>${body}</div>`;
+  }
+
+  // tooltip: hover with a mouse, tap on a phone
+  (function () {
+    const tip = $('#tip');
+    const show = (t, x, y) => {
+      tip.innerHTML = t.dataset.tip; tip.style.opacity = 1;
+      tip.style.left = Math.max(8, Math.min(x + 14, innerWidth - tip.offsetWidth - 8)) + 'px';
+      tip.style.top = Math.max(8, y - tip.offsetHeight - 12) + 'px';
+    };
+    const hide = () => { tip.style.opacity = 0; };
+    document.addEventListener('mousemove', e => { const t = e.target.closest('[data-tip]'); t ? show(t, e.clientX, e.clientY) : hide(); });
+    document.addEventListener('click', e => { const t = e.target.closest('[data-tip]'); t ? show(t, e.clientX, e.clientY) : hide(); });
+    document.addEventListener('focusin', e => { const t = e.target.closest('[data-tip]'); if (!t) return hide(); const b = t.getBoundingClientRect(); show(t, b.left + b.width / 2, b.top); });
+    window.addEventListener('scroll', hide, { passive: true });
+  })();
+
   function showSubject(i) {
     current = DATA.subjects[i];
     const r = current.record;
@@ -285,18 +524,25 @@
     $('#dSem').textContent = r.semestralGrade || '—';
     $('#dAdj').classList.toggle('hidden', !r.adjustedGrade);
     $('#dAdj').textContent = r.adjustedGrade ? 'Adjusted Grade: ' + r.adjustedGrade : '';
-    $('#dInit').textContent = r.initialGrade || '—';
     $('#dRem').textContent = r.remarks || '—';
     const badge = $('#dBadge');
     badge.textContent = r.remarks || 'No remarks';
     badge.className = 'badge ' + badgeClass(r);
     $('#semBox').classList.toggle('fail', r.failed);
-    $('#remStat').classList.toggle('fail', r.failed);
 
+    const parts = renderDonut(r);
+    const comps = renderComps(parts);
+    $('#dComps').innerHTML = comps;
+    $('#dComps').classList.toggle('hidden', !comps);
     $('#summaryWrap').classList.toggle('hidden', !r.summary.length);
     $('#dSummary').innerHTML = groupsHtml(r.summary);
+    $('#summaryWrap details').open = !comps;
+    const charts = r.breakdown.map(chartCard).join('');
+    $('#dCharts').innerHTML = charts;
+    $('#dCharts').classList.toggle('hidden', !charts);
     $('#breakdownWrap').classList.toggle('hidden', !r.breakdown.length);
     $('#dBreakdown').innerHTML = groupsHtml(r.breakdown);
+    $('#breakdownWrap details').open = !charts;
 
     $('#dMessage').innerHTML = current.messageHtml; // escaped on the server
     $('#consultWrap').classList.toggle('hidden', !current.consult);
