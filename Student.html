@@ -36,40 +36,17 @@
     .dlegend .it small { display: block; color: var(--muted); font-size: 12px; }
     .dlegend .sum { border-top: 1px solid var(--beige-200); padding-top: 10px; display: flex; justify-content: space-between; font-weight: 600; color: var(--royal-700); }
 
-    .bar { position: relative; height: 14px; background: var(--track); border-radius: 4px; }
-    .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
 
-    /* breakdown charts */
-    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    @media (max-width: 760px) { .charts { grid-template-columns: 1fr; } }
-    .chart-card { border: 1px solid var(--beige-200); border-radius: 12px; padding: 14px 16px; background: #fff; min-width: 0; }
-    .chart-card.wide { grid-column: 1 / -1; }
-    .chart-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .chart-h h4 { margin: 0; font-size: 14px; color: var(--royal-700); letter-spacing: .03em; }
-    .chart-h span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    .chart-h span b { color: var(--ink); }
-    .colchart { position: relative; padding-left: 36px; margin-top: 14px; }
-    .plot { position: relative; height: 150px; border-bottom: 1px solid #CFC5B0; }
-    .gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); }
-    .gl span { position: absolute; left: -36px; top: -8px; width: 30px; text-align: right; font-size: 11px; color: var(--muted); }
-    .cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; padding: 0 2px; }
-    .col { flex: 1; display: flex; align-items: flex-end; justify-content: center; height: 100%; min-width: 0; }
-    .col i { display: block; width: 72%; max-width: 34px; background: var(--s1); border-radius: 4px 4px 0 0; min-height: 2px; }
-    .col.zero i { background: repeating-linear-gradient(135deg, var(--s2) 0 3px, transparent 3px 6px); border: 1px solid var(--s2); min-height: 5px; }
-    .col.none i { background: transparent; border: 1px dashed #BDB29C; min-height: 5px; }
-    .col:hover i { filter: brightness(1.12); }
-    .xl { display: flex; gap: 2px; padding: 6px 2px 0; }
-    .xl span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--muted); overflow: hidden; white-space: nowrap; }
-    .hbars { display: grid; gap: 10px; margin-top: 12px; }
-    .hb { display: grid; grid-template-columns: minmax(60px, 120px) 1fr 70px; gap: 10px; align-items: center; font-size: 13px; }
-    .hb .n { text-align: right; font-variant-numeric: tabular-nums; }
-    .hb .l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .att { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
     .day { width: 64px; text-align: center; font-size: 11px; color: var(--muted); }
     .day b { display: grid; place-items: center; height: 34px; border-radius: 6px; margin-bottom: 4px; font-size: 15px; }
     .day.p b { background: var(--s1); color: #fff; }
     .day.a b { background: #fff; border: 2px dashed var(--s2); color: var(--s2); }
     .day.o b { background: var(--track); color: var(--ink); font-size: 11px; }
+    .att-group .group-h { display: flex; justify-content: space-between; gap: 10px; }
+    .att-group .group-h span { font-weight: 500; opacity: .9; }
+    .groups { align-items: start; }
+    .att-body { padding: 4px 12px 12px; background: #fff; }
     .key { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
     .key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
     .tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0; transition: opacity .1s; z-index: 50; max-width: 240px; }
@@ -206,11 +183,7 @@
 
         <div id="breakdownWrap">
           <h3>Breakdown of Grades</h3>
-          <div class="charts" id="dCharts"></div>
-          <details class="more">
-            <summary>Show all scores as a table</summary>
-            <div class="groups" id="dBreakdown"></div>
-          </details>
+          <div class="groups" id="dBreakdown"></div>
         </div>
       </div>
 
@@ -429,48 +402,21 @@
 
   const isAtt = (v) => /^(present|absent|late|excused)$/i.test(String(v).trim());
 
-  function chartCard(g) {
-    const title = esc(cleanTitle(g.title));
+  // Attendance keeps its check-box design; every other group is shown as written scores
+  function attendanceCard(g) {
+    const title = esc(g.title);
     const items = g.items.filter(it => String(it.value || '').trim() !== '' || num(it.max));
     const att = items.filter(it => isAtt(it.value));
-    if (att.length && att.length >= items.length - 1) {
-      const p = att.filter(it => /^present$/i.test(String(it.value).trim())).length;
-      const days = att.map(it => {
-        const v = String(it.value).trim(), cls = /^present$/i.test(v) ? 'p' : /^absent$/i.test(v) ? 'a' : 'o';
-        const mark = cls === 'p' ? '✓' : cls === 'a' ? '✕' : esc(v);
-        return `<div class="day ${cls}"${tipAttr(`<b>${esc(it.label)}</b><br>${esc(v)}`)}><b>${mark}</b>${esc(it.label)}</div>`;
-      }).join('');
-      return `<div class="chart-card ${att.length > 8 ? 'wide' : ''}"><div class="chart-h"><h4>${title}</h4><span><b>${p}</b> of ${att.length} present</span></div>
-        <div class="att">${days}</div>
-        <div class="key"><span><i style="background:var(--s1)"></i>✓ Present</span><span><i style="border:1.5px dashed var(--s2)"></i>✕ Absent</span></div></div>`;
-    }
-
-    const totalIt = g.items.find(it => /^total$/i.test(String(it.label).trim()));
-    const scored = g.items.filter(it => it !== totalIt && num(it.max) > 0 && !/weighted/i.test(it.label));
-    if (!scored.length) return '';
-    const head = totalIt && num(totalIt.value) != null
-      ? `<span>Total <b>${esc(totalIt.value)}</b>${num(totalIt.max) ? ` / ${esc(totalIt.max)} · ${pct(num(totalIt.value), num(totalIt.max))}` : ''}</span>` : '';
-    const rows = scored.map(it => {
-      const [name, ...rest] = String(it.label).split(' · ');
-      const v = num(it.value), m = num(it.max);
-      const tip = `<b>${esc(name)}</b>${rest.length ? ' · ' + esc(rest.join(' · ')) : ''}<br>` + (v == null ? 'No score recorded' : `${esc(it.value)} / ${esc(it.max)} (${pct(v, m)})`);
-      return { name, v, m, tip, p: v == null ? 0 : Math.min(Math.max(v / m * 100, 0), 100) };
-    });
-    let body;
-    if (rows.length >= 3) {
-      const step = Math.ceil(rows.length / 14);
-      const grid = [0, 25, 50, 75, 100].map(v => `<div class="gl" style="bottom:${v}%"><span>${v}%</span></div>`).join('');
-      const cols = rows.map(o => `<div class="col ${o.v == null ? 'none' : o.v === 0 ? 'zero' : ''}"${tipAttr(o.tip)}><i style="height:${o.p}%"></i></div>`).join('');
-      const xl = rows.map((o, i) => `<span>${i % step === 0 ? esc(o.name) : ''}</span>`).join('');
-      const hasZero = rows.some(o => o.v === 0), hasNone = rows.some(o => o.v == null);
-      body = `<div class="colchart"><div class="plot">${grid}<div class="cols">${cols}</div></div><div class="xl">${xl}</div></div>
-        <div class="key"><span>Each bar = % of the highest possible score</span>${hasZero ? '<span><i style="border:1px solid var(--s2);background:repeating-linear-gradient(135deg,var(--s2) 0 2px,transparent 2px 4px)"></i>Zero score</span>' : ''}${hasNone ? '<span><i style="border:1px dashed #BDB29C"></i>No score yet</span>' : ''}</div>`;
-    } else {
-      body = `<div class="hbars">${rows.map(o => `<div class="hb"${tipAttr(o.tip)}><span class="l">${esc(o.name)}</span>
-        <div class="bar"><i style="width:${o.p}%;background:${o.v === 0 ? 'var(--s2)' : 'var(--s1)'}"></i></div>
-        <span class="n">${o.v == null ? '—' : esc(String(o.v))} <span class="muted">/ ${esc(String(o.m))}</span></span></div>`).join('')}</div>`;
-    }
-    return `<div class="chart-card ${rows.length > 10 ? 'wide' : ''}"><div class="chart-h"><h4>${title}</h4>${head}</div>${body}</div>`;
+    if (!att.length || att.length < items.length - 1) return '';
+    const p = att.filter(it => /^present$/i.test(String(it.value).trim())).length;
+    const days = att.map(it => {
+      const v = String(it.value).trim(), cls = /^present$/i.test(v) ? 'p' : /^absent$/i.test(v) ? 'a' : 'o';
+      const mark = cls === 'p' ? '✓' : cls === 'a' ? '✕' : esc(v);
+      return `<div class="day ${cls}"${tipAttr(`<b>${esc(it.label)}</b><br>${esc(v)}`)}><b>${mark}</b>${esc(it.label)}</div>`;
+    }).join('');
+    return `<div class="group att-group"><div class="group-h">${title}<span>${p} of ${att.length} present</span></div>
+      <div class="att-body"><div class="att">${days}</div>
+      <div class="key"><span><i style="background:var(--s1)"></i>✓ Present</span><span><i style="border:1.5px dashed var(--s2)"></i>✕ Absent</span></div></div></div>`;
   }
 
   // tooltip: hover with a mouse, tap on a phone
@@ -506,12 +452,8 @@
     renderDonut(r);
     $('#summaryWrap').classList.toggle('hidden', !r.summary.length);
     $('#dSummary').innerHTML = groupsHtml(r.summary);
-    const charts = r.breakdown.map(chartCard).join('');
-    $('#dCharts').innerHTML = charts;
-    $('#dCharts').classList.toggle('hidden', !charts);
     $('#breakdownWrap').classList.toggle('hidden', !r.breakdown.length);
-    $('#dBreakdown').innerHTML = groupsHtml(r.breakdown);
-    $('#breakdownWrap details').open = !charts;
+    $('#dBreakdown').innerHTML = r.breakdown.map(g => attendanceCard(g) || groupsHtml([g])).join('');
 
     $('#dMessage').innerHTML = current.messageHtml; // escaped on the server
     $('#consultWrap').classList.toggle('hidden', !current.consult);
