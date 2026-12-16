@@ -36,18 +36,8 @@
     .dlegend .it small { display: block; color: var(--muted); font-size: 12px; }
     .dlegend .sum { border-top: 1px solid var(--beige-200); padding-top: 10px; display: flex; justify-content: space-between; font-weight: 600; color: var(--royal-700); }
 
-    /* summary bullet bars */
-    .comps { background: #fff; border: 1px solid var(--beige-200); border-radius: 12px; padding: 4px 16px; margin-bottom: 18px; }
-    .comp { display: grid; grid-template-columns: 190px 1fr 110px; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--grid); }
-    .comp:first-child { border-top: 0; }
-    @media (max-width: 640px) { .comp { grid-template-columns: 1fr 90px; } .comp .bar { grid-column: 1 / -1; grid-row: 2; } }
-    .comp .name { font-weight: 600; font-size: 14px; }
-    .comp .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
     .bar { position: relative; height: 14px; background: var(--track); border-radius: 4px; }
     .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
-    .comp .val { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
-    .comp .val b { font-size: 15px; }
-    .comp .val span { color: var(--muted); font-size: 12px; display: block; }
 
     /* breakdown charts */
     .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -211,11 +201,7 @@
 
         <div id="summaryWrap">
           <h3>Summary of Grades</h3>
-          <div class="comps" id="dComps"></div>
-          <details class="more">
-            <summary>Show the summary as a table</summary>
-            <div class="groups" id="dSummary"></div>
-          </details>
+          <div class="groups" id="dSummary"></div>
         </div>
 
         <div id="breakdownWrap">
@@ -441,19 +427,6 @@
     return parts;
   }
 
-  function renderComps(parts) {
-    const withW = parts.filter(p => p.weight);
-    if (!withW.length) return '';
-    const maxW = Math.max(...withW.map(p => p.weight));
-    return withW.map(p => `
-      <div class="comp">
-        <div class="name">${esc(p.name)} <small>${fmt(p.weight)}% of the grade${p.raw ? ' · raw score ' + esc(p.raw) : ''}</small></div>
-        <div class="bar" style="width:${p.weight / maxW * 100}%"${tipAttr(`<b>${esc(p.name)}</b><br>Earned ${fmt(p.earned)} of ${fmt(p.weight)} possible points${p.raw ? '<br>Raw score: ' + esc(p.raw) : ''}`)}>
-          <i style="width:${Math.min(p.earned / p.weight, 1) * 100}%;background:${p.color}"></i></div>
-        <div class="val"><b>${fmt(p.earned)}</b> / ${fmt(p.weight)}<span>${pct(p.earned, p.weight)}</span></div>
-      </div>`).join('');
-  }
-
   const isAtt = (v) => /^(present|absent|late|excused)$/i.test(String(v).trim());
 
   function chartCard(g) {
@@ -530,13 +503,9 @@
     badge.className = 'badge ' + badgeClass(r);
     $('#semBox').classList.toggle('fail', r.failed);
 
-    const parts = renderDonut(r);
-    const comps = renderComps(parts);
-    $('#dComps').innerHTML = comps;
-    $('#dComps').classList.toggle('hidden', !comps);
+    renderDonut(r);
     $('#summaryWrap').classList.toggle('hidden', !r.summary.length);
     $('#dSummary').innerHTML = groupsHtml(r.summary);
-    $('#summaryWrap details').open = !comps;
     const charts = r.breakdown.map(chartCard).join('');
     $('#dCharts').innerHTML = charts;
     $('#dCharts').classList.toggle('hidden', !charts);
